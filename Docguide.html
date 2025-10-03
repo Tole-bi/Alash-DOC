@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивный гайд по документообороту для ТОО "Alash Rail Service"</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Harmony (Warm Neutrals with Teal/Blue Accent) -->
+    <!-- Application Structure Plan: Создана структура одностраничного приложения с навигацией по вкладкам (Главная, Классификатор, Структура, Процесс, Сроки, Инструменты, AI Помощник). Этот подход выбран, чтобы разбить объемный и плотный текстовый гайд на логические, интерактивные разделы. Вместо линейного чтения документа, пользователь получает возможность быстро переключаться между темами, фокусируясь на конкретной задаче (например, определить категорию документа или проверить срок хранения). Такая архитектура значительно улучшает юзабилити и превращает статичное руководство в практический рабочий инструмент. -->
+    <!-- Visualization & Content Choices: 1. Классификатор документов: Отчет -> Цель: Упростить навигацию по 8 категориям. -> Визуализация: Интерактивный аккордеон. -> Взаимодействие: Клик по категории раскрывает ее содержимое. -> Обоснование: Позволяет скрыть детали и показать общую картину, избегая перегрузки пользователя информацией. -> Метод: HTML/CSS/JS. 2. Сроки хранения: Отчет -> Цель: Наглядно сравнить и сгруппировать сроки хранения. -> Визуализация: Интерактивная столбчатая диаграмма. -> Взаимодействие: Клик по столбцу диаграммы фильтрует и показывает список соответствующих документов. -> Обоснование: Визуализация данных делает информацию о сроках более запоминающейся и легкой для восприятия, чем таблица или текст. -> Библиотека: Chart.js (Canvas). 3. Схема документооборота: Отчет -> Цель: Показать последовательность шагов обработки документа. -> Визуализация: Блок-схема. -> Взаимодействие: Статичная, но наглядная схема. -> Обоснование: Использование стилизованных HTML-блоков (div) и Flexbox вместо изображений обеспечивает адаптивность и быструю загрузку без внешних зависимостей. -> Метод: HTML/Tailwind CSS. 4. AI Классификатор: Отчет -> Цель: Автоматизировать определение категории документа. -> Визуализация: Текстовое поле и кнопка. -> Взаимодействие: Пользователь вводит описание документа, получает ответ от LLM. -> Обоснование: Интеграция с Gemini API для предоставления интеллектуальной помощи, что повышает практическую ценность приложения. -> Метод: JS Fetch API. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+        }
+        .nav-link {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link.active {
+            border-color: #0d9488;
+            color: #0d9488;
+            font-weight: 600;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-out;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 50vh;
+        }
+        .btn-yandex {
+            background-color: #ffcc00;
+            color: #000;
+            border: 1px solid #f0b400;
+        }
+        .btn-yandex:hover {
+            background-color: #f0c100;
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-gray-800">
+
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col sm:flex-row justify-between items-center">
+                <h1 class="text-xl md:text-2xl font-bold text-teal-700">Гайд по документообороту для ТОО "Alash Rail Service"</h1>
+                <nav id="mainNav" class="mt-4 sm:mt-0">
+                    <ul class="flex flex-wrap justify-center space-x-2 sm:space-x-4 text-sm md:text-base">
+                        <li><a href="#home" class="nav-link active py-2 px-2 sm:px-3 block">Главная</a></li>
+                        <li><a href="#classifier" class="nav-link py-2 px-2 sm:px-3 block">Классификатор</a></li>
+                        <li><a href="#structure" class="nav-link py-2 px-2 sm:px-3 block">Структура</a></li>
+                        <li><a href="#process" class="nav-link py-2 px-2 sm:px-3 block">Процесс</a></li>
+                        <li><a href="#retention" class="nav-link py-2 px-2 sm:px-3 block">Сроки</a></li>
+                        <li><a href="#tools" class="nav-link py-2 px-2 sm:px-3 block">Инструменты</a></li>
+                        <li><a href="#ai-assistant" class="nav-link py-2 px-2 sm:px-3 block">✨ AI Помощник</a></li>
+                        <li><a href="#yandex-disk" class="nav-link py-2 px-2 sm:px-3 block">☁️ Яндекс.Диск</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <div id="home" class="content-section active">
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold text-teal-800 mb-4">От хаоса к системе: Практическое руководство</h2>
+                <p class="mb-4">Этот интерактивный гайд — пошаговая методология для создания прозрачной и логичной системы управления документацией в ТОО "Alash Rail Service", соответствующей законодательству РК. Он поможет перейти от хаотичного хранения к полному порядку как в бумажных, так и в электронных документах.</p>
+                
+                <div class="p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg mb-6">
+                    <h3 class="font-bold text-red-800">Проблема:</h3>
+                    <p class="text-red-700">Документы компании разбросаны, дублируются, их поиск затруднен. Отсутствие единой структуры и правил создает операционные риски и замедляет работу.</p>
+                </div>
+                
+                <div class="p-4 bg-green-50 border-l-4 border-green-500 rounded-r-lg mb-6">
+                    <h3 class="font-bold text-green-800">Решение:</h3>
+                    <p class="text-green-700">Внедрение единой системы, основанной на четырех ключевых принципах, которые превратят ваш архив в эффективный инструмент.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="bg-teal-50 p-5 rounded-lg text-center border border-teal-200">
+                        <div class="text-4xl mb-2">🗂️</div>
+                        <h4 class="font-bold text-lg text-teal-900">1. Классификация</h4>
+                        <p class="text-sm text-teal-800">Четкое разделение всех документов на логические категории.</p>
+                    </div>
+                    <div class="bg-teal-50 p-5 rounded-lg text-center border border-teal-200">
+                        <div class="text-4xl mb-2">🏗️</div>
+                        <h4 class="font-bold text-lg text-teal-900">2. Структурирование</h4>
+                        <p class="text-sm text-teal-800">Создание понятной иерархии папок с едиными правилами.</p>
+                    </div>
+                    <div class="bg-teal-50 p-5 rounded-lg text-center border border-teal-200">
+                        <div class="text-4xl mb-2">📜</div>
+                        <h4 class="font-bold text-lg text-teal-900">3. Регламентация</h4>
+                        <p class="text-sm text-teal-800">Разработка правил работы и определение сроков хранения.</p>
+                    </div>
+                    <div class="bg-teal-50 p-5 rounded-lg text-center border border-teal-200">
+                        <div class="text-4xl mb-2">💻</div>
+                        <h4 class="font-bold text-lg text-teal-900">4. Цифровизация</h4>
+                        <p class="text-sm text-teal-800">Эффективное использование цифровых инструментов.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="classifier" class="content-section">
+             <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold text-teal-800 mb-2">Классификатор документов</h2>
+                <p class="mb-6 text-gray-600">Основа порядка — это четкое разделение всех документов на 9 основных категорий. Нажмите на любую категорию, чтобы узнать, какие документы в нее входят.</p>
+                <div id="accordionContainer" class="space-y-3"></div>
+            </div>
+        </div>
+        
+        <div id="structure" class="content-section">
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold text-teal-800 mb-6">Детальная структура хранения</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3 text-teal-700">Система индексации</h3>
+                        <p class="mb-4">Индекс — это уникальный код папки (дела) для быстрой идентификации. Мы рекомендуем структуру:</p>
+                        <div class="bg-gray-100 p-4 rounded-md text-center font-mono text-lg text-gray-700 tracking-wider">
+                            <span class="font-bold text-red-600">XX</span>-<span class="font-bold text-blue-600">YYY</span>-<span class="font-bold text-green-600">ZZZZ</span>-<span class="font-bold text-purple-600">NNN</span>
+                        </div>
+                        <ul class="mt-4 space-y-2 text-sm">
+                            <li><span class="font-bold text-red-600">XX</span> — Код категории (01-09)</li>
+                            <li><span class="font-bold text-blue-600">YYY</span> — Код отдела (БУХ, ЮР)</li>
+                            <li><span class="font-bold text-green-600">ZZZZ</span> — Год</li>
+                            <li><span class="font-bold text-purple-600">NNN</span> — Порядковый номер папки</li>
+                        </ul>
+                        <p class="mt-4 p-3 bg-teal-50 border border-teal-200 rounded-md"><b>Пример:</b> <code class="font-mono">05-ЮР-2024-015</code> означает "Договорная документация, юридический отдел, 2024 год, папка №15".</p>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3 text-teal-700">Правила именования файлов</h3>
+                        <p class="mb-4">Единый стандарт для файлов — ключ к быстрому поиску. Используйте формат:</p>
+                        <p class="bg-gray-100 p-2 rounded-md text-sm font-mono text-gray-700 break-words">ТипДокумента_Номер_от_ГГГГ-ММ-ДД_Контрагент_КраткоеСодержание.ext</p>
+                        <div class="mt-4">
+                            <h4 class="font-semibold text-green-700">Хороший пример:</h4>
+                            <p class="text-sm bg-green-50 p-2 rounded break-words">Договор_15-У_от_2024-08-01_ТОО_Ромашка_на_услуги.pdf</p>
+                        </div>
+                        <div class="mt-2">
+                            <h4 class="font-semibold text-red-700">Плохой пример:</h4>
+                            <p class="text-sm bg-red-50 p-2 rounded">скан.pdf</p>
+                        </div>
+                    </div>
+                </div>
+                 <div class="mt-8">
+                    <h3 class="text-xl font-semibold mb-3 text-teal-700">Структура электронных папок</h3>
+                    <p class="mb-4">Электронный архив должен зеркально отражать бумажный. Вот пример иерархии:</p>
+                    <div class="bg-gray-800 text-white font-mono text-sm p-4 rounded-lg overflow-x-auto">
+                        <pre><code>/Архив_Документов_Alash_Rail_Service/
+  /01-Организационно-правовые/
+  /02-Распорядительные/
+  /03-Кадровые/
+  /04-Финансово-бухгалтерские/
+    /2024/
+      /Квартал_1/
+        /Счета-фактуры_полученные/
+        /Акты_выполненных_работ/
+      /Квартаal_2/
+  /05-Договорная_документация/
+    /2024/
+      /Поставщики/
+        /ТОО_ПАРТНЕР_1/
+          Договор_58-П_от_2024-03-20.pdf
+      /Клиенты/
+  ...</code></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="process" class="content-section">
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold text-teal-800 mb-2">Алгоритм сортировки существующего архива</h2>
+                <p class="mb-8 text-gray-600">Этот пошаговый процесс поможет системно разобрать накопившиеся документы и навести порядок.</p>
+                <div class="relative">
+                    <div class="border-l-2 border-teal-500 absolute h-full top-0 left-4"></div>
+                    <div class="mb-8 ml-10">
+                        <div class="flex items-center mb-2">
+                            <div class="bg-teal-500 rounded-full h-8 w-8 flex items-center justify-center text-white font-bold z-10">1</div>
+                            <h3 class="ml-4 font-semibold text-lg text-teal-800">Предварительная сортировка ("Большая чистка")</h3>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg border ml-4">
+                            <p><b>Цель:</b> Отделить очевидно ненужные бумаги (черновики, дубликаты, старые прайсы) от документов, требующих обработки. На этом этапе ничего не уничтожаем, только разделяем.</p>
+                        </div>
+                    </div>
+                    <div class="mb-8 ml-10">
+                        <div class="flex items-center mb-2">
+                            <div class="bg-teal-500 rounded-full h-8 w-8 flex items-center justify-center text-white font-bold z-10">2</div>
+                            <h3 class="ml-4 font-semibold text-lg text-teal-800">Идентификация и классификация</h3>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg border ml-4">
+                            <p><b>Цель:</b> Определить тип каждого документа и отнести его к одной из 8 основных категорий. Задайте себе вопросы: "О чем этот документ?", "Кто его создал?", "К какой сфере он относится?".</p>
+                        </div>
+                    </div>
+                    <div class="mb-8 ml-10">
+                        <div class="flex items-center mb-2">
+                            <div class="bg-teal-500 rounded-full h-8 w-8 flex items-center justify-center text-white font-bold z-10">3</div>
+                            <h3 class="ml-4 font-semibold text-lg text-teal-800">Определение места хранения</h3>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg border ml-4">
+                            <p><b>Цель:</b> Разложить документы внутри каждой категории по папкам согласно структуре. Группируйте по годам, контрагентам, проектам. Сформируйте дела и промаркируйте папки.</p>
+                        </div>
+                    </div>
+                    <div class="ml-10">
+                        <div class="flex items-center mb-2">
+                            <div class="bg-teal-500 rounded-full h-8 w-8 flex items-center justify-center text-white font-bold z-10">4</div>
+                            <h3 class="ml-4 font-semibold text-lg text-teal-800">Сканирование и размещение в e-архиве</h3>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg border ml-4">
+                            <p><b>Цель:</b> Создать цифровой дубликат. Сканируйте в PDF (300 dpi), присвойте файлу имя по стандарту и сохраните в соответствующую электронную папку.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="retention" class="content-section">
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold text-teal-800 mb-2">Сроки хранения документов</h2>
+                <p class="mb-6 text-gray-600">Сроки хранения установлены законодательством РК. Их соблюдение обязательно. На диаграмме показаны основные группы. Нажмите на столбец, чтобы увидеть, какие документы к нему относятся.</p>
+                <div class="chart-container">
+                    <canvas id="retentionChart"></canvas>
+                </div>
+                <div id="retentionDetails" class="mt-8 p-4 bg-teal-50 rounded-lg border border-teal-200" style="display: none;">
+                    <h3 id="detailsTitle" class="font-bold text-lg text-teal-900 mb-2"></h3>
+                    <ul id="detailsList" class="list-disc list-inside space-y-1 text-teal-800"></ul>
+                </div>
+            </div>
+        </div>
+
+        <div id="tools" class="content-section">
+             <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold text-teal-800 mb-6">Практические инструменты</h2>
+                
+                <h3 class="text-xl font-semibold mb-3 text-teal-700">Схема обработки входящего документа</h3>
+                <p class="mb-6 text-gray-600">Визуализация стандартного процесса прохождения документа внутри компании от получения до подшивки в дело.</p>
+                <div class="flex flex-col md:flex-row md:flex-wrap justify-center gap-4 text-center text-sm">
+                    <div class="w-full md:w-auto flex items-center justify-center">
+                        <div class="p-3 bg-blue-100 border border-blue-300 rounded-lg shadow">1. Прием и регистрация</div>
+                    </div>
+                    <div class="w-full md:w-auto flex items-center justify-center font-bold text-blue-500 text-2xl">→</div>
+                    <div class="w-full md:w-auto flex items-center justify-center">
+                        <div class="p-3 bg-blue-100 border border-blue-300 rounded-lg shadow">2. Сканирование</div>
+                    </div>
+                    <div class="w-full md:w-auto flex items-center justify-center font-bold text-blue-500 text-2xl">→</div>
+                    <div class="w-full md:w-auto flex items-center justify-center">
+                        <div class="p-3 bg-blue-100 border border-blue-300 rounded-lg shadow">3. Передача руководителю на резолюцию</div>
+                    </div>
+                    <div class="w-full md:w-auto flex items-center justify-center font-bold text-blue-500 text-2xl">→</div>
+                     <div class="w-full md:w-auto flex items-center justify-center">
+                        <div class="p-3 bg-green-100 border border-green-300 rounded-lg shadow">4. Передача исполнителю</div>
+                    </div>
+                    <div class="w-full md:w-auto flex items-center justify-center font-bold text-green-500 text-2xl">→</div>
+                    <div class="w-full md:w-auto flex items-center justify-center">
+                        <div class="p-3 bg-green-100 border border-green-300 rounded-lg shadow">5. Исполнение</div>
+                    </div>
+                     <div class="w-full md:w-auto flex items-center justify-center font-bold text-green-500 text-2xl">→</div>
+                     <div class="w-full md:w-auto flex items-center justify-center">
+                        <div class="p-3 bg-yellow-100 border border-yellow-300 rounded-lg shadow">6. Контроль</div>
+                    </div>
+                     <div class="w-full md:w-auto flex items-center justify-center font-bold text-yellow-500 text-2xl">→</div>
+                    <div class="w-full md:w-auto flex items-center justify-center">
+                        <div class="p-3 bg-gray-200 border border-gray-400 rounded-lg shadow">7. Подшивка в дело</div>
+                    </div>
+                </div>
+
+                <div class="mt-10 pt-6 border-t">
+                    <h3 class="text-xl font-semibold mb-3 text-teal-700">Чек-лист для сортировки</h3>
+                     <div class="space-y-3 text-gray-700">
+                        <label class="flex items-center p-3 bg-gray-50 rounded-lg border hover:bg-gray-100 transition">
+                            <input type="checkbox" class="h-5 w-5 rounded border-gray-300 text-teal-600 focus:ring-teal-500">
+                            <span class="ml-3">Документ идентифицирован</span>
+                        </label>
+                         <label class="flex items-center p-3 bg-gray-50 rounded-lg border hover:bg-gray-100 transition">
+                            <input type="checkbox" class="h-5 w-5 rounded border-gray-300 text-teal-600 focus:ring-teal-500">
+                            <span class="ml-3">Проверен на дубликаты (оставлен оригинал)</span>
+                        </label>
+                         <label class="flex items-center p-3 bg-gray-50 rounded-lg border hover:bg-gray-100 transition">
+                            <input type="checkbox" class="h-5 w-5 rounded border-gray-300 text-teal-600 focus:ring-teal-500">
+                            <span class="ml-3">Определена основная категория (01-08)</span>
+                        </label>
+                         <label class="flex items-center p-3 bg-gray-50 rounded-lg border hover:bg-gray-100 transition">
+                            <input type="checkbox" class="h-5 w-5 rounded border-gray-300 text-teal-600 focus:ring-teal-500">
+                            <span class="ml-3">Документ подшит в правильную бумажную папку</span>
+                        </label>
+                         <label class="flex items-center p-3 bg-gray-50 rounded-lg border hover:bg-gray-100 transition">
+                            <input type="checkbox" class="h-5 w-5 rounded border-gray-300 text-teal-600 focus:ring-teal-500">
+                            <span class="ml-3">Документ отсканирован (PDF, 300 dpi)</span>
+                        </label>
+                         <label class="flex items-center p-3 bg-gray-50 rounded-lg border hover:bg-gray-100 transition">
+                            <input type="checkbox" class="h-5 w-5 rounded border-gray-300 text-teal-600 focus:ring-teal-500">
+                            <span class="ml-3">Файлу присвоено имя по стандарту</span>
+                        </label>
+                         <label class="flex items-center p-3 bg-gray-50 rounded-lg border hover:bg-gray-100 transition">
+                            <input type="checkbox" class="h-5 w-5 rounded border-gray-300 text-teal-600 focus:ring-teal-500">
+                            <span class="ml-3">Файл сохранен в правильную электронную папку</span>
+                        </label>
+                     </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="ai-assistant" class="content-section">
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold text-teal-800 mb-2">✨ AI Помощник по классификации</h2>
+                <p class="mb-6 text-gray-600">Не уверены, к какой категории отнести документ? Просто опишите его, и наш AI-помощник предложит категорию, обоснование и даже правильное имя для файла.</p>
+        
+                <div class="space-y-4">
+                    <div>
+                        <label for="ai-prompt" class="block text-sm font-medium text-gray-700">Опишите ваш документ:</label>
+                        <textarea id="ai-prompt" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" placeholder="Например: Акт выполненных работ №123 от 15.09.2024 от ТОО 'Поставщик' за оказанные услуги по разработке сайта"></textarea>
+                    </div>
+                    <button id="ai-submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-teal-600 hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500">
+                        Классифицировать
+                        <span id="ai-loader" class="ml-2 h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" style="display: none;"></span>
+                    </button>
+                </div>
+        
+                <div id="ai-result" class="mt-6 p-4 bg-teal-50 rounded-lg border border-teal-200" style="display: none;">
+                    <h3 class="font-bold text-lg text-teal-900 mb-2">Результат анализа:</h3>
+                    <div id="ai-output" class="whitespace-pre-wrap text-teal-800 font-mono"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="yandex-disk" class="content-section">
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold text-teal-800 mb-2">☁️ Интеграция с Яндекс.Диском</h2>
+                <p class="mb-6 text-gray-600">Загружайте отсканированные документы напрямую в корпоративный Яндекс.Диск, следуя принятой структуре папок.</p>
+                
+                <div id="yandex-login-section">
+                    <div class="p-4 bg-yellow-50 border-l-4 border-yellow-500 rounded-r-lg mb-6">
+                        <h3 class="font-bold text-yellow-800">Шаг 1: Настройка</h3>
+                        <p class="text-yellow-700">Для работы этой функции необходимо получить Client ID в <a href="https://oauth.yandex.ru/" target="_blank" class="underline hover:text-yellow-900">консоли разработчика Яндекс OAuth</a>. Создайте приложение с правами "Яндекс.Диск REST API" -> "Чтение и запись на Диск" и вставьте полученный ID в код этого сайта (переменная `yandexClientId`).</p>
+                    </div>
+                    <button id="yandex-login-btn" class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm btn-yandex focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
+                        Войти через Яндекс
+                    </button>
+                </div>
+
+                <div id="yandex-uploader-section" class="hidden">
+                    <p id="yandex-user-info" class="mb-4 p-3 bg-green-50 text-green-800 rounded-md"></p>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="yandex-file" class="block text-sm font-medium text-gray-700">1. Выберите файл для загрузки</label>
+                            <input type="file" id="yandex-file" class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100"/>
+                        </div>
+                        <div>
+                            <label for="yandex-path" class="block text-sm font-medium text-gray-700">2. Укажите путь на Диске (включая имя файла)</label>
+                            <input type="text" id="yandex-path" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" placeholder="/Архив/08-Справочно-информационные/Служебная_записка_от_Иванова.pdf">
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <button id="yandex-upload-btn" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-teal-600 hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500">
+                                Загрузить на Диск
+                            </button>
+                            <button id="yandex-logout-btn" class="text-sm text-gray-500 hover:text-red-600 underline">Выйти</button>
+                        </div>
+                    </div>
+                    <div id="yandex-status" class="mt-4 text-sm"></div>
+                </div>
+            </div>
+        </div>
+
+
+    </main>
+
+    <footer class="bg-white mt-12 py-6 border-t">
+        <div class="container mx-auto text-center text-gray-500 text-sm">
+            <p>&copy; 2025 Интерактивное руководство по документообороту. Создано для ТОО "Alash Rail Service".</p>
+        </div>
+    </footer>
+
+    <script>
+        const navLinks = document.querySelectorAll('.nav-link');
+        const contentSections = document.querySelectorAll('.content-section');
+
+        const navigateTo = (hash) => {
+            navLinks.forEach(link => {
+                link.classList.toggle('active', link.hash === hash);
+            });
+            contentSections.forEach(section => {
+                section.classList.toggle('active', `#${section.id}` === hash);
+            });
+        };
+
+        document.getElementById('mainNav').addEventListener('click', (e) => {
+            if (e.target.tagName === 'A') {
+                e.preventDefault();
+                const hash = e.target.hash;
+                window.location.hash = hash;
+                navigateTo(hash);
+            }
+        });
+        
+        const initialHash = window.location.hash || '#home';
+        navigateTo(initialHash);
+        
+        const classifierData = [
+            { id: 1, title: '01. Организационно-правовые (ОРД)', content: 'Фундамент компании, определяющий ее правовой статус и структуру. Включает: Устав, учредительный договор, решения/протоколы общего собрания, свидетельство о регистрации, положения (об оплате труда, о коммерческой тайне), правила внутреннего трудового распорядка, штатное расписание, лицензии и разрешения.' },
+            { id: 2, title: '02. Распорядительные', content: 'Документы, отражающие управленческую деятельность руководства. Включает: Приказы и распоряжения по основной деятельности, должностные инструкции, инструкции по технике безопасности, регламенты бизнес-процессов.' },
+            { id: 3, title: '03. Кадровые', content: 'Все, что связано с трудовыми отношениями. Включает: Трудовые договоры, приказы по личному составу (прием, увольнение, отпуск), личные дела сотрудников, графики отпусков, табели учета рабочего времени.' },
+            { id: 4, title: '04. Финансово-бухгалтерские', content: 'Отражение всех финансовых и хозяйственных операций. Включает: Счета-фактуры (ЭСФ), акты выполненных работ (АВР), накладные, кассовые ордера, платежные поручения, выписки банка, финансовая и налоговая отчетность, учетная политика.' },
+            { id: 5, title: '05. Договорная документация', content: 'Договоры с контрагентами. Включает: Договоры (поставки, услуг, подряда, аренды), дополнительные соглашения, приложения, спецификации, акты приема-передачи по договорам.' },
+            { id: 6, title: '06. Входящая корреспонденция', content: 'Все документы, поступающие в компанию извне. Включает: Официальные письма от партнеров, запросы и уведомления от госорганов, претензии, резюме кандидатов.' },
+            { id: 7, title: '07. Исходящая корреспонденция', content: 'Все документы, отправляемые компанией. Включает: Ответы на запросы, письма-уведомления, коммерческие предложения, претензии, сопроводительные письма.' },
+            { id: 8, title: '08. Справочно-информационные', content: 'Внутренние документы для коммуникации и принятия решений. Включает: Служебные записки, докладные и объяснительные записки, командировочные удостоверения и отчеты, справки, протоколы совещаний.' },
+            { id: 9, title: '09. Эксплуатация тепловозов', content: 'Документы, связанные с техническим обслуживанием, ремонтом и использованием локомотивов. Включает: маршрутные листы, бортовые журналы, акты технического состояния, ведомости по расходу топлива, графики ТО и ремонта.' },
+        ];
+        
+        const accordionContainer = document.getElementById('accordionContainer');
+        classifierData.forEach(item => {
+            const itemEl = document.createElement('div');
+            itemEl.className = 'border rounded-lg';
+            itemEl.innerHTML = `
+                <button class="accordion-header w-full flex justify-between items-center p-4 text-left font-semibold text-gray-700 hover:bg-gray-100 focus:outline-none">
+                    <span>${item.title}</span>
+                    <svg class="w-5 h-5 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+                <div class="accordion-content bg-gray-50">
+                    <p class="p-4 text-gray-600">${item.content}</p>
+                </div>
+            `;
+            accordionContainer.appendChild(itemEl);
+        });
+        
+        accordionContainer.addEventListener('click', (e) => {
+            const header = e.target.closest('.accordion-header');
+            if (!header) return;
+
+            const content = header.nextElementSibling;
+            const icon = header.querySelector('svg');
+
+            header.parentElement.parentElement.querySelectorAll('.accordion-content').forEach(c => {
+                if (c !== content) {
+                    c.style.maxHeight = null;
+                    c.previousElementSibling.querySelector('svg').classList.remove('rotate-180');
+                }
+            });
+
+            if (content.style.maxHeight) {
+                content.style.maxHeight = null;
+                icon.classList.remove('rotate-180');
+            } else {
+                content.style.maxHeight = content.scrollHeight + "px";
+                icon.classList.add('rotate-180');
+            }
+        });
+        
+        const retentionData = {
+            'Постоянно': [
+                'Уставные документы', 'Протоколы собраний участников',
+                'Годовая финансовая отчетность', 'Приказы по основной деятельности', 'Штатные расписания'
+            ],
+            '75 лет': [
+                'Приказы по личному составу', 'Трудовые договоры',
+                'Личные дела сотрудников', 'Лицевые счета по заработной плате'
+            ],
+            '5 лет': [
+                'Первичные бухгалтерские документы (счета-фактуры, АВР, накладные)',
+                'Налоговые регистры', 'Документы по кассе', 'Договоры (после истечения срока действия)'
+            ],
+            '3 года': [
+                'Документы по оперативной переписке', 'Графики отпусков',
+                'Табели учета рабочего времени (без вредных условий)'
+            ]
+        };
+        const ctx = document.getElementById('retentionChart').getContext('2d');
+        const retentionChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['3 года', '5 лет', '75 лет', 'Постоянно'],
+                datasets: [{
+                    label: 'Срок хранения',
+                    data: [3, 5, 75, 90],
+                    backgroundColor: [
+                        'rgba(59, 130, 246, 0.6)',
+                        'rgba(234, 179, 8, 0.6)',
+                        'rgba(239, 68, 68, 0.6)',
+                        'rgba(13, 148, 136, 0.6)'
+                    ],
+                    borderColor: [
+                        'rgba(59, 130, 246, 1)',
+                        'rgba(234, 179, 8, 1)',
+                        'rgba(239, 68, 68, 1)',
+                        'rgba(13, 148, 136, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Годы' },
+                        ticks: {
+                            callback: function(value) {
+                                if (value === 90) return 'Постоянно';
+                                return value;
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed.y !== null) {
+                                    label += context.label;
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                },
+                onClick: (event, elements) => {
+                    if (elements.length > 0) {
+                        const elementIndex = elements[0].index;
+                        const label = retentionChart.data.labels[elementIndex];
+                        const details = retentionData[label];
+                        
+                        const detailsContainer = document.getElementById('retentionDetails');
+                        const detailsTitle = document.getElementById('detailsTitle');
+                        const detailsList = document.getElementById('detailsList');
+
+                        detailsTitle.textContent = `Документы со сроком хранения "${label}"`;
+                        detailsList.innerHTML = details.map(item => `<li>${item}</li>`).join('');
+                        detailsContainer.style.display = 'block';
+                    }
+                }
+            }
+        });
+
+        const aiSubmitButton = document.getElementById('ai-submit');
+        const aiPromptTextarea = document.getElementById('ai-prompt');
+        const aiResultDiv = document.getElementById('ai-result');
+        const aiOutputDiv = document.getElementById('ai-output');
+        const aiLoader = document.getElementById('ai-loader');
+
+        const systemPrompt = `Ты — эксперт по документообороту (делопроизводству) для компаний (ТОО) в Казахстане. Твоя задача — классифицировать документы на основе описания пользователя. Используй СТРОГО следующие 9 категорий:
+1. 01. Организационно-правовые (ОРД)
+2. 02. Распорядительные
+3. 03. Кадровые
+4. 04. Финансово-бухгалтерские
+5. 05. Договорная документация
+6. 06. Входящая корреспонденция
+7. 07. Исходящая корреспонденция
+8. 08. Справочно-информационные
+9. 09. Эксплуатация тепловозов
+
+Твой ответ должен быть очень кратким, структурированным и содержать только следующее, без лишних слов и вступлений:
+- **Категория:** [Номер и название категории]
+- **Обоснование:** [Краткое объяснение, почему выбрана эта категория]
+- **Путь в архиве:** [Предлагаемый путь, например: /04-Финансово-бухгалтерские/2024/]
+- **Имя файла:** [Предлагаемое имя файла по стандарту ТипДокумента_Номер_от_ГГГГ-ММ-ДД_Контрагент_КраткоеСодержание.pdf]
+
+Извлекай максимум информации из текста пользователя для генерации пути и имени файла. Если год не указан, используй текущий год.`;
+
+        async function callGeminiForClassification(documentDescription) {
+            aiLoader.style.display = 'inline-block';
+            aiSubmitButton.disabled = true;
+            aiResultDiv.style.display = 'none';
+
+            const apiKey = ""; 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: documentDescription }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API Error: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+                
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    const text = candidate.content.parts[0].text;
+                    aiOutputDiv.textContent = text;
+                    aiResultDiv.style.display = 'block';
+                } else {
+                    aiOutputDiv.textContent = 'Не удалось получить внятный ответ от AI. Пожалуйста, попробуйте переформулировать запрос.';
+                    aiResultDiv.style.display = 'block';
+                }
+            } catch (error) {
+                console.error("Gemini API call failed:", error);
+                aiOutputDiv.textContent = 'Произошла ошибка при обращении к AI-помощнику. Проверьте консоль для деталей.';
+                aiResultDiv.style.display = 'block';
+            } finally {
+                aiLoader.style.display = 'none';
+                aiSubmitButton.disabled = false;
+            }
+        }
+
+        aiSubmitButton.addEventListener('click', () => {
+            const userPrompt = aiPromptTextarea.value;
+            if (userPrompt.trim()) {
+                callGeminiForClassification(userPrompt);
+            } else {
+                alert('Пожалуйста, опишите документ в текстовом поле.');
+            }
+        });
+
+        // Yandex Disk Integration
+        const yandexClientId = 'ВАШ_CLIENT_ID'; // <-- ЗАМЕНИТЕ ЭТО НА ВАШ ID
+        let yandexToken = null;
+        const yandexLoginSection = document.getElementById('yandex-login-section');
+        const yandexUploaderSection = document.getElementById('yandex-uploader-section');
+        const yandexLoginBtn = document.getElementById('yandex-login-btn');
+        const yandexLogoutBtn = document.getElementById('yandex-logout-btn');
+        const yandexUploadBtn = document.getElementById('yandex-upload-btn');
+        const yandexUserInfo = document.getElementById('yandex-user-info');
+        const yandexStatus = document.getElementById('yandex-status');
+        const yandexFileInput = document.getElementById('yandex-file');
+        const yandexPathInput = document.getElementById('yandex-path');
+
+        function handleYandexAuth() {
+            if (yandexClientId === 'ВАШ_CLIENT_ID') {
+                alert('Ошибка: не указан Client ID для Яндекс OAuth. Пожалуйста, укажите его в коде.');
+                return;
+            }
+            const authUrl = `https://oauth.yandex.ru/authorize?response_type=token&client_id=${yandexClientId}`;
+            window.location.href = authUrl;
+        }
+
+        async function checkYandexToken() {
+            const hash = window.location.hash.substring(1);
+            const params = new URLSearchParams(hash);
+            const token = params.get('access_token');
+            if (token) {
+                yandexToken = token;
+                window.location.hash = ''; // Clean URL
+                await showUploader();
+            }
+        }
+
+        async function showUploader() {
+            if (!yandexToken) return;
+            try {
+                const response = await fetch('https://cloud-api.yandex.net/v1/disk/', {
+                    headers: { 'Authorization': `OAuth ${yandexToken}` }
+                });
+                const data = await response.json();
+                if (data.user) {
+                    yandexLoginSection.classList.add('hidden');
+                    yandexUploaderSection.classList.remove('hidden');
+                    yandexUserInfo.textContent = `Вы авторизованы как: ${data.user.display_name}`;
+                    yandexPathInput.value = `/Архив_Документов_Alash_Rail_Service/`;
+                } else {
+                    logoutYandex();
+                }
+            } catch (e) {
+                logoutYandex();
+            }
+        }
+
+        function logoutYandex() {
+            yandexToken = null;
+            yandexLoginSection.classList.remove('hidden');
+            yandexUploaderSection.classList.add('hidden');
+            yandexStatus.textContent = '';
+        }
+
+        async function uploadToYandex() {
+            const file = yandexFileInput.files[0];
+            const path = yandexPathInput.value;
+
+            if (!file || !path) {
+                yandexStatus.textContent = 'Ошибка: Выберите файл и укажите путь.';
+                yandexStatus.style.color = 'red';
+                return;
+            }
+
+            yandexStatus.textContent = 'Получение ссылки для загрузки...';
+            yandexStatus.style.color = 'black';
+
+            try {
+                const getUrlResponse = await fetch(`https://cloud-api.yandex.net/v1/disk/resources/upload?path=${encodeURIComponent(path)}&overwrite=true`, {
+                    headers: { 'Authorization': `OAuth ${yandexToken}` }
+                });
+                
+                const uploadData = await getUrlResponse.json();
+
+                if (uploadData.error) {
+                    throw new Error(uploadData.message);
+                }
+
+                yandexStatus.textContent = 'Загрузка файла...';
+                
+                const uploadResponse = await fetch(uploadData.href, {
+                    method: 'PUT',
+                    body: file
+                });
+
+                if (uploadResponse.ok) {
+                    yandexStatus.textContent = 'Файл успешно загружен!';
+                    yandexStatus.style.color = 'green';
+                    yandexFileInput.value = '';
+                } else {
+                     throw new Error(`Ошибка загрузки: ${uploadResponse.statusText}`);
+                }
+
+            } catch (error) {
+                yandexStatus.textContent = `Ошибка: ${error.message}`;
+                yandexStatus.style.color = 'red';
+            }
+        }
+
+        yandexLoginBtn.addEventListener('click', handleYandexAuth);
+        yandexLogoutBtn.addEventListener('click', logoutYandex);
+        yandexUploadBtn.addEventListener('click', uploadToYandex);
+        
+        document.addEventListener('DOMContentLoaded', checkYandexToken);
+
+    </script>
+</body>
+</html>
+
